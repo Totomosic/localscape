@@ -2,7 +2,7 @@
 
 Strategy 2 uses the ranger’s Ascension crossbows and Zorya’s tome and the mage’s existing loadout. Select it with `::nylobot range 2`, `::nylobot mage 2`, or `::nylobot spectate 2`. The last command runs both bots. Omitting the number or supplying `1` selects the original strategy. [Rotation brief](../strategy-v2-modifications.md) · [Live setup](nylocas-bots.md)
 
-On 500 fresh seeds, the current strategy met the 3:22 reliability goal in **494/500 rooms (98.8%)**. The **488 eligible rooms** averaged **3:11.81** against a 3:09 goal. Their P95 was **3:19.2** against a 3:16.8 goal. All 500 rooms completed.
+The [partner cleanup comparison](#partner-cleanup-comparison) follows Jordan's human-partner playtests. The preceding checkpoint completed 500/500 fresh rooms, with 494 reaching the boss by 3:22. Its 488 eligible rooms averaged 3:11.81 with a P95 of 3:19.2.
 
 ## Training conditions
 
@@ -127,16 +127,52 @@ All 500 rangers spent two specials before cap and the third on a wave-24 parent.
 
 The last comparisons used the retained pair as their control. Scoring the remaining cleanup work by style after wave 29 increased the eligible mean from 3:11.99 to 3:12.23 on the 200 paired seeds. A ranger variant used its flexible special on wave 8 when two magic nylos were available and a third was due on wave 9. That increased the eligible mean by 0.12 seconds on the 100 development seeds and 0.11 seconds on the 200 paired seeds. P95 stayed at 3:19.2 on both sets. Both variants stayed experimental.
 
-Training paused at Jordan’s request. The working policy and all 16 adapter source files match the snapshots in `.state/simulations/strategy2-goal-repairs-independent500/`. The final verification passed 1,092 Java policy tests and 174 native integration tests. The Python suite ran 62 tests with four skipped. Strategy 1 matched its recorded gameplay on 100/100 seeds. [Continuation handoff](nylocas-training-resume.md)
+Training paused at Jordan’s request at this checkpoint. Its policy and 16 adapter source files are archived in `.state/simulations/strategy2-goal-repairs-independent500/`. Verification passed 1,092 Java policy tests and 174 native integration tests. The Python suite ran 62 tests with four skipped. Strategy 1 matched its recorded gameplay on 100/100 seeds. [Continuation handoff](nylocas-training-resume.md)
+
+## Partner cleanup comparison
+
+The control used the archived Strategy 2 checkpoint. Each policy played the same 100 development seeds (112829001–112829100). Another 200 seeds (112829101–112829300) were reserved for the final paired comparison. Both seats used the native bot controller, randomized hits and the training conditions above.
+
+The cleanup audit follows every nylo born after the actual wave-29 spawn, including splits born later in that wave. It records how many fresh melees were still alive after the final fresh mage or ranger was gone, and how many still needed damage after counting hits already in flight. It also counts ordinary magic attacks by the target's position at launch. The north half starts at Y 4249. Named lane attacks are excluded from the side counts. [Trace audit](../tools/research/nylocas_partner_cleanup_audit.py)
+
+| Policy on the 100 development seeds | Rooms ending with ≥2 uncovered melees | Eligible mean | Eligible P95 | By 3:22 |
+| --- | ---: | ---: | ---: | ---: |
+| Previous Strategy 2 | 40 | 3:12.37 | 3:19.2 | 98 |
+| Split shared magic by side and switch at wave-28 small expiry | 31 | 3:12.66 | 3:19.2 | 98 |
+| Allow an early handoff whenever multiple melees and at most one shared mage need work | 13 | 3:13.74 | 3:21.6 | 98 |
+| Limit that handoff to the last eight ticks before expiry and allow the existing Dinh sweep when the ranger can cover its magic collateral | 24 | 3:13.35 | 3:19.2 | 98 |
+| Also allow a cast before chasing the only remaining melee | 24 | 3:13.13 | 3:19.2 | 98 |
+
+All five policies completed every room, with the same two wave-19 timing exclusions. On seed 112829012 the fixed expiry rule left nine uncovered melees at the start of the final melee-only stretch. Opening the handoff throughout cleanup reduced those piles across the cohort, but the ranger spent more time finishing mages. Limiting the handoff kept the mage casting closer to wave-28 expiry. Adding the single-melee option then brought boss spawn forward in 13 rooms and delayed it in four, with the same 24 rooms ending with multiple uncovered melees. That version went to the holdout.
+
+The ranger finishes its final lane attacks, then goes after every serviceable ranger before switching to magic. The mage normally clears melee first. Once the east-30 big dies it casts on mages until the wave-28 smalls reach their expiry animation at age 51. On wave 31 it can hand the final shared mage back up to eight ticks early if at least two fresh melee targets need it. Once melee takes priority, the mage will spend a ready cast on shared magic before travelling to a sole remaining melee if the attack saves movement. It also uses this option on cooldown if it can cast before it could reach melee contact. A second uncovered melee or a fresh parent that can split prevents this exception. When both halves offer an equally early magic attack, the ranger prefers north and the mage prefers south.
+
+| Paired holdout, 200 rooms | Previous Strategy 2 | Selected cleanup |
+| --- | ---: | ---: |
+| Rooms ending with ≥2 fresh melees still alive | 103 | 53 |
+| Rooms ending with ≥2 fresh melees still needing damage | 73 | 41 |
+| Mean ticks from wave 31 until fresh targets cleared | 36.03 | 37.02 |
+| Ranger's ordinary magic attacks in the north | 191/376 (50.8%) | 363/574 (63.2%) |
+| Mage's ordinary magic attacks in the south | 374/769 (48.6%) | 480/678 (70.8%) |
+| Eligible mean boss spawn | 3:11.61 | 3:12.55 |
+| Eligible P95 | 3:16.8 | 3:19.2 |
+| Boss by 3:22 | 198/200 | 199/200 |
+
+Both versions completed all 200 rooms. The same three rooms had wave-19 stalls and were excluded from the timing sample. The selected version improved the melee tail and side split, with a 0.94-second cost to eligible mean boss time. In the 65 eligible rooms that stalled after wave 21, mean boss time rose from 3:13.33 to 3:13.92. Seeds 112829165 and 112829204 each ended with eight fresh melees still needing damage. The revised bots reached the boss on those seeds at 3:12.0 and 3:14.4, respectively.
+
+Of the 41 remaining multiple-melee endings, one began a tick before the wave-28 expiry boundary. In the other 40 rooms every confirmed mage attack between that boundary and the first multiple-melee-only tick was melee. The ranger launched its west-30 attack and south-30 chin in all 200 revised rooms, and the mage attacked the east-30 big in all 200. The recorded times cover simulated bot duos. [Per-seed cleanup and timing results](research/nylocas/strategy-2-partner-cleanup.csv)
+
+The selected source passed 1,154 Java policy tests and 101 native bot and command integration tests. The Python suite ran 63 tests with four skips. Strategy 1 matched all recorded gameplay columns on a 20-seed replay.
 
 ## Reproduce the comparison
 
-The command below reproduces the latest independent strategy 2 validation from the current source. For the earlier paired comparison, use seeds 11280501–11280700 and the corresponding archived policy snapshots. Give each run its own output directory.
+The command below replays the partner cleanup holdout. For its paired control, pass `--policy-source .state/simulations/strategy2-goal-repairs-independent500/policy-source` and use a new output directory. The earlier 500-room checkpoint used that control policy with seed 233594316842202.
 
 ```bash
 mkdir -p .state/simulations
 run_dir=$(mktemp -d .state/simulations/strategy2-replay-XXXXXX)
-python3 tools/simulate-nylocas.py --strategy 2 --trials 500 --seed 233594316842202 \
+python3 tools/simulate-nylocas.py --strategy 2 --trials 200 --seed 112829101 \
   --offline --trace --starting-hitpoints 99 --prepot --utilities --server-boosts --output "$run_dir"
 python3 tools/analyze-nylocas-training.py "$run_dir"
+python3 tools/research/nylocas_partner_cleanup_audit.py "$run_dir"
 ```

@@ -1,6 +1,12 @@
 # Nylocas training — resume handoff
 
-## Strategy 2 paused, 28 November 2026
+## Strategy 2 partner cleanup, 28 November 2026
+
+Use `::nylobot range 2` or `::nylobot mage 2` for the revised human-partner playtest. Shared mages split north to the ranger and south to the mage when both sides are equally early. After east 30 dies, the mage casts until the first wave-28 small expiry. It can hand the last shared mage to the ranger up to eight ticks early to work on multiple melee targets. It can defer a sole uncovered melee to save travel. The ranger clears ranged targets first.
+
+The selected pair completed all 200 reserved native rooms. Compared with the previous Strategy 2 on the same seeds, rooms ending with two or more uncovered fresh melees fell from 73 to 41. Eligible mean boss time rose from 3:11.61 to 3:12.55 and P95 from 3:16.8 to 3:19.2. The pair met 3:22 in 199/200 rooms. Seed 112829204 is a residual case with eight uncovered melees left together. The selected source, native trace and trial CSV are in `.state/simulations/strategy2-partner-cleanup-holdout200/`; `.state/simulations/strategy2-partner-cleanup-control200/` contains the paired control. [Training results and replay instructions](nylocas-strategy-2-training.md#partner-cleanup-comparison)
+
+## Previous Strategy 2 checkpoint, 28 November 2026
 
 Jordan asked to finish the running comparisons and pause training. The working tree contains the validated ranger and mage policies. Use `::nylobot range 2`, `::nylobot mage 2` or `::nylobot spectate 2` to run them. Omitting the number selects strategy 1. A 100-seed replay of strategy 1 matched every recorded gameplay column of the original control.
 
