@@ -80,8 +80,10 @@ tmux, it switches to that session. Use `Ctrl+b`, then `n` or `p` to change windo
 or `Ctrl+b`, then `d` to detach while services keep running.
 
 Use `./tools/tmux.sh --detach` to create the session without attaching, or pass a
-different session name. Failed commands leave their window's shell available so
-you can inspect the error and rerun the command.
+different session name. The `rsmod` window restarts the game server three seconds
+after it exits, including after an error. Press `Ctrl+C` twice within three seconds
+in that window to stop the loop and return to its shell. A single `Ctrl+C` restarts
+the server. Player login and logout messages include the current online count.
 
 Existing sessions keep their layout. If you already started the earlier tiled
 session, use `./tools/tmux.sh localscape-windows` to create a fresh session after

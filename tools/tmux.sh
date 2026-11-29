@@ -3,6 +3,10 @@ set -euo pipefail
 
 project_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
+if [[ "${1:-}" == "--server-window" ]]; then
+    exec python3 "$project_root/tools/server_loop.py"
+fi
+
 # This command runs in the proxy window. Wait for the HTTP window's service before
 # launching RSProx, since ./dev proxy checks its configuration endpoints first.
 if [[ "${1:-}" == "--proxy-window" ]]; then
@@ -70,7 +74,7 @@ if ! tmux has-session -t "=$session" 2>/dev/null; then
     tmux set-option -w -t "$shell_window" automatic-rename off
     tmux send-keys -t "$http_pane" -l './dev serve'
     tmux send-keys -t "$http_pane" Enter
-    tmux send-keys -t "$server_pane" -l './dev server'
+    tmux send-keys -t "$server_pane" -l './tools/tmux.sh --server-window'
     tmux send-keys -t "$server_pane" Enter
     if "$rsprox"; then
         tmux send-keys -t "$proxy_pane" -l './tools/tmux.sh --proxy-window'

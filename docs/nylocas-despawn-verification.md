@@ -1,5 +1,12 @@
 # Nylocas despawn timing verification
 
+Updated 2026-11-29. A killed big stays in the room for at least six ticks after
+lethal damage. Both children spawn on its removal tick. A moving big can still
+split at +6 or +7. Across 200 no-food native duo runs on seeds
+112829101–112829300, 2,778 bigs split six ticks after first observed zero HP
+and 3,442 split after seven. All 6,220 observed removals met the floor.
+[Original duo comparison](nylocas-duo-accuracy-2026-11-29.md)
+
 Movement follow-up, 2026-11-26: moving bigs now finish their pending lane step
 during the arrival delay, before the death animation starts. The delay previously
 froze their route, leaving the wave-4 first-Ayak splits one tile too far south.
@@ -21,8 +28,6 @@ ignore walking; only bigs retain their extra arrival tick.
 
 The [independent source and recording review](nylocas-death-timing-review.md)
 distinguishes these simulator measurements from externally verified mechanics.
-In particular, stationary big removal at impact+5 with an extra hitsplat is
-not corroborated by the pinned recordings or explicitly specified by the guide.
 
 ## Death timing
 
@@ -32,7 +37,7 @@ not corroborated by the pinned recordings or explicitly specified by the guide.
 | --- | --- | ---: | ---: |
 | Small | No | 2 ticks | 1 tick |
 | Small | Yes | 2 ticks | 1 tick |
-| Big | No | 6 ticks | 5 ticks |
+| Big | No | 6 ticks | 6 ticks |
 | Big | Yes | 7 ticks | 6 ticks |
 
 These rows cover stationary targets and targets already walking continuously.
@@ -42,12 +47,12 @@ also land during the animation and shorten its remaining delay once, without
 restarting it. A merely queued future hit cannot change the death timing. For
 bigs beginning or finishing movement around impact, the earlier
 queue execution changes which previous-cycle movement flag is sampled: the
-measured speedup can be two ticks or zero ticks. See the independent review's
+measured removal is six or seven ticks after impact. See the independent review's
 boundary cases. Small Nylocas skip the shared movement arrival delay; animation
 durations remain one tick for smalls and five ticks for bigs.
 Those animation durations apply to ordinary and lethal-tick-overkill deaths;
 overkill arriving during an already running animation shortens its remaining
-delay by one tick. Multiple qualifying impacts do not stack speedups.
+delay by up to one tick, subject to the six-tick minimum for bigs. Multiple qualifying impacts do not stack speedups.
 
 ## Wave 21 regression
 
@@ -99,7 +104,7 @@ GRADLE_USER_HOME=/home/jordan/osrs/.state/gradle \
   --tests '*NpcDeathDropsTest' --offline --console=plain
 ```
 
-Current validation passes all 622 Nylocas room tests, 55 Nylocas combat tests,
+The October validation passed all 622 Nylocas room tests, 55 Nylocas combat tests,
 and five shared NPC death/drop queue tests: 682 tests, with no failures or skips.
 The 57 dedicated overkill cases cover player/thrall lethal-hit order, genuine
 zero-clamping versus natural zeros, future hits, impacts during the animation,

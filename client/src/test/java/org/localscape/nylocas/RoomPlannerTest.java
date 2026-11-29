@@ -36,6 +36,20 @@ public class RoomPlannerTest
 		return new RoomProjection(RoomPlanner.ranger(r, NOW), 0).run(null);
 	}
 
+	@Test public void stationaryBigStillOccupiesOneSlotFiveTicksAfterALethalDoubleHit()
+	{
+		Room r = room(19, 10);
+		r.spawns[19] = NOW - 5; // Wave 20 checks at NOW + 7.
+		Crab big = new Crab(11, 11, NOW - 20, 17, Lane.WEST, 'B', true, Style.RANGE, CENTER);
+		r.crabs.add(big);
+		big.pendingDamage = 17;
+		big.observeIncoming(new int[]{0, 0, 17}, new int[]{0, 0, 1});
+		assertEquals(0, idle(r).transitionStalls);
+
+		r.spawns[19]++; // The two children are present at NOW + 8.
+		assertTrue(idle(r).transitionStalls > 0);
+	}
+
 	@Test public void anObservedSplitStepPredictsAtMostTwoTilesAndStopsBeforeAPillar()
 	{
 		Tile previous = CENTER.dx(-1);
