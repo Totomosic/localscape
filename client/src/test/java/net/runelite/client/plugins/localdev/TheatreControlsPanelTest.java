@@ -20,6 +20,30 @@ import static org.junit.Assert.assertTrue;
 public class TheatreControlsPanelTest
 {
 	@Test
+	public void guideIsPersonalAndCanChangeDuringTheRaid() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			List<String> commands = new ArrayList<>();
+			TheatreControlsPanel panel = new TheatreControlsPanel(commands::add);
+			List<javax.swing.JComboBox> choices = descendants(panel.raidOptions())
+				.filter(javax.swing.JComboBox.class::isInstance).map(javax.swing.JComboBox.class::cast).collect(Collectors.toList());
+			javax.swing.JComboBox role = choices.get(0), strategy = choices.get(1);
+			assertEquals("Off", role.getSelectedItem());
+			assertFalse(role.isEnabled());
+			panel.setLoggedIn(true);
+			panel.setRaidStarted(true);
+			assertTrue(role.isEnabled());
+			assertFalse(strategy.isEnabled());
+			role.setSelectedItem("Range");
+			strategy.setSelectedItem("Strategy 2");
+			role.setSelectedItem("Mage");
+			role.setSelectedItem("Off");
+			assertEquals(Arrays.asList("nyloguide range 1", "nyloguide range 2", "nyloguide mage 2", "nyloguide off 2"), commands);
+			assertFalse(strategy.isEnabled());
+		});
+	}
+	@Test
 	public void defaultsToWaveOneAndLocksOptionsWhenStarting() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() ->

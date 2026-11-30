@@ -15,6 +15,12 @@ public class RangerCleanupSplitFiringStageTest
  private final RangerStrategy ranger = new RangerStrategy();
  private final Room room = new Room();
  private final Crab green, parent;
+ @Test public void guideShowsTheCommittedTargetDuringThePreviousAttackCooldown()
+ {
+  Decision d=ranger.decide(room,298);
+  assertNull(d.target);assertNull(d.approach);
+  assertSame(green,ranger.plannedTarget(room,d,298));
+ }
  public RangerCleanupSplitFiringStageTest()
  {
   room.wave=31; room.spawns[29]=260; room.spawns[31]=280; room.cleanup=true;

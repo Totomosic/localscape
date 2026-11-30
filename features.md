@@ -7,8 +7,8 @@ Gameplay, sidebar controls, and encounter behavior for LocalScape. See the
 
 The custom client includes a **Local Development** plugin. Its terminal icon in
 the RuneLite sidebar opens a **Teleport to lobby** button for Ver Sinhaza above
-three independently collapsible sections, in order:
-**Theatre controls**, **Gear setups**, and **Debug tools**. Theatre controls starts
+five independently collapsible sections, in order:
+**Theatre controls**, **Raid options**, **Nylocas bots**, **Gear setups**, and **Debug tools**. Theatre controls starts
 expanded; the other sections start collapsed. Section contents and inputs
 are preserved when collapsed. On login it also
 writes `Custom RuneLite build active.` to game chat, confirming that RSProx
@@ -80,6 +80,22 @@ after confirmed Nylocas entry. Starting at wave 21 or later immediately uses the
 24-nylo cap; earlier starts use 12 until wave 20 has spawned. Create a new lobby to
 change options for another raid. The host's selected starting wave appears in every
 party member's game chat when the raid starts.
+
+**Nylo help mode** in **Raid options** is a personal learning aid, defaulting to
+**Off**. Choose **Range** or **Mage**, then **Strategy 1** or **Strategy 2** to match
+your bot partner. These controls remain available during the raid. The guide uses
+the same target and weapon policies and server room observations as the bots,
+adapted to your position, attack cooldown, special energy, and actual attacks.
+It highlights the suggested nylo in green and the setup tile and recommended weapon
+in yellow. The overhead label shows the weapon, special attack or Ice barrage.
+The next planned target appears during the previous attack's cooldown, including
+ground-only setup steps; the guide updates after each actual launch. There is no
+top-left information box. You still move, switch equipment, pray and attack yourself. Viewing a
+suggestion never counts as performing it. Guidance clears on room exit, death,
+logout, or the boss; it covers the duo wave rotation. In larger parties, the first
+other raid member by player slot supplies the partner observations. Enable it
+before entering the room for complete wave and spawn history. This feature needs
+a server restart and a rebuilt custom client; it does not require a cache repack.
 
 Creating or joining a lobby restores all skill levels, including HP and Prayer, to base,
 and fully refills special attack and run energy.
@@ -354,8 +370,8 @@ the change; no cache repack is required.
 powered weapon requiring 85 Magic. It reuses the Sanguinesti staff's model,
 stance, casting animation, graphics and sound. Normal casts take three ticks,
 with base max hit `floor(current_magic_level / 3) - 10`, +15% magic damage and
-six-tile range (eight on Longrange), matching Eye of ayak. Projectiles take one
-tick at distances 1–4 and two ticks at 5–8; damage resolves on the following queue
+seven-tile range (nine on Longrange). Projectiles take one
+tick at distances 1–4 and two ticks at 5–9; damage resolves on the following queue
 tick. Both inventory forms cast without charges.
 
 Zorya's flow costs 50% special energy and grants +150% accuracy and +60% damage.

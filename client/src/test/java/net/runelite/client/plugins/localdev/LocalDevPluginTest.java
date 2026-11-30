@@ -47,6 +47,8 @@ public class LocalDevPluginTest
 	private ClientToolbar clientToolbar;
 	@Mock
 	private GearPresetsPlugin gearPresets;
+	@Mock
+	private net.runelite.client.ui.overlay.OverlayManager overlayManager;
 	@InjectMocks
 	private LocalDevPlugin plugin;
 	private final List<Runnable> pending = new ArrayList<>();

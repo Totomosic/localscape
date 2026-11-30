@@ -14,6 +14,12 @@ public class MageCleanupSplitFiringTest
     private Crab crab(Room r,int key,int born,int wave,Lane lane,boolean big,Style style,int x,int y)
     {Crab c=new Crab(key,key,born,wave,lane,'S',big,style,MageStrategy.tile(x,y));c.pendingDamage=0;r.crabs.add(c);return c;}
     private boolean split(Decision d){return d.reason.startsWith("Stage cleanup split");}
+    @Test public void guideShowsTheCommittedEyeTargetDuringThePreviousAttackCooldown()
+    {
+        Room r=room();MageStrategy strategy=new MageStrategy();Decision d=strategy.decide(r,272);
+        assertTrue(split(d));assertNull(d.target);assertNull(d.approach);
+        assertSame(r.crabs.get(0),strategy.plannedTarget(r,d,272));
+    }
     @Test public void committedEyeKeepsFastFlightAndGetsNearBothKnownWestChildren()
     {
         Room r=room();Decision d=new MageStrategy().decide(r,272);assertTrue(split(d));assertNull(d.target);assertNull(d.approach);

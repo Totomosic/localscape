@@ -9,6 +9,7 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
@@ -27,6 +28,8 @@ final class TheatreControlsPanel extends PluginPanel
 	private final JRadioButton maxHitSlow = new JRadioButton("Max hit: 5 ticks or slower");
 	private final JCheckBox hitpoints250 = new JCheckBox("Start everyone at 250 HP");
 	private final JCheckBox zeal = new JCheckBox("Replace Piety with Zeal", true);
+	private final JComboBox<String> nyloHelp = new JComboBox<>(new String[]{"Off", "Range", "Mage"});
+	private final JComboBox<String> helpStrategy = new JComboBox<>(new String[]{"Strategy 1", "Strategy 2"});
 	private final JTextField hostName = new JTextField(8);
 	private final PluginPanel raidOptions = new PluginPanel() { };
 	private final JButton joinRaid = new JButton("Join raid");
@@ -71,6 +74,25 @@ final class TheatreControlsPanel extends PluginPanel
 		raidOptions.add(hitpoints250);
 		zeal.setToolTipText("Piety becomes Zeal for everyone: +25% Attack, +28% Strength, +25% Defence, with the same prayer drain.");
 		raidOptions.add(zeal);
+		raidOptions.add(new JLabel("Nylo help mode"));
+		nyloHelp.setToolTipText("Learn the duo rotation with target, weapon and movement suggestions. You control all actions.");
+		nyloHelp.getAccessibleContext().setAccessibleName("Nylo help role");
+		helpStrategy.getAccessibleContext().setAccessibleName("Nylo help strategy");
+		helpStrategy.setToolTipText("Choose the same strategy as your bot partner. Help can be changed during a raid.");
+		raidOptions.add(nyloHelp);
+		raidOptions.add(helpStrategy);
+		for (JComboBox<String> choice : java.util.Arrays.asList(nyloHelp, helpStrategy))
+		{
+			choice.addActionListener(event ->
+			{
+				updateControls();
+				if (loggedIn)
+				{
+					submit.accept("nyloguide " + new String[]{"off", "range", "mage"}[nyloHelp.getSelectedIndex()]
+						+ " " + (helpStrategy.getSelectedIndex() + 1));
+				}
+			});
+		}
 		((JSpinner.DefaultEditor) startingWave.getEditor()).getTextField().getDocument().addDocumentListener(new DocumentListener()
 		{
 			@Override
@@ -192,6 +214,8 @@ final class TheatreControlsPanel extends PluginPanel
 		maxHitSlow.setEnabled(loggedIn && !raidStarted);
 		hitpoints250.setEnabled(loggedIn && !raidStarted);
 		zeal.setEnabled(loggedIn && !raidStarted);
+		nyloHelp.setEnabled(loggedIn);
+		helpStrategy.setEnabled(loggedIn && nyloHelp.getSelectedIndex() != 0);
 		hostName.setEnabled(loggedIn);
 		joinRaid.setEnabled(loggedIn);
 	}

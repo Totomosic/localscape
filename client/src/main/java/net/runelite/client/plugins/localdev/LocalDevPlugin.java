@@ -15,6 +15,8 @@ import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.NpcDespawned;
+import net.runelite.api.events.ScriptCallbackEvent;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
@@ -24,6 +26,7 @@ import net.runelite.client.plugins.localgear.GearPresetsPlugin;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
 	name = "Local Development",
@@ -45,6 +48,10 @@ public class LocalDevPlugin extends Plugin
 	@Inject
 	private GearPresetsPlugin gearPresets;
 
+	@Inject
+	private OverlayManager overlayManager;
+	private NylocasGuideOverlay nyloGuide;
+
 	private final ZealPrayer zealPrayer = new ZealPrayer();
 	private final List<LocalItem> items = new ArrayList<>();
 	private volatile LocalDevPanel panel;
@@ -58,6 +65,9 @@ public class LocalDevPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		nyloGuide = new NylocasGuideOverlay(client);
+		overlayManager.add(nyloGuide);
+		overlayManager.add(nyloGuide.weapons);
 		panel = new LocalDevPanel(this::submit);
 		theatrePanel = new TheatreControlsPanel(this::submit);
 		PluginPanel gearPanel = gearPresets.startUp();
@@ -75,6 +85,14 @@ public class LocalDevPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
+		NylocasGuideOverlay oldGuide = nyloGuide;
+		nyloGuide = null;
+		overlayManager.remove(oldGuide);
+		overlayManager.remove(oldGuide.weapons);
+		clientThread.invokeLater(() ->
+		{
+			if (client.getGameState() == GameState.LOGGED_IN) client.runScript(49, "nyloguide off");
+		});
 		session++;
 		clientToolbar.removeNavigation(navigation);
 		gearPresets.shutDown();
@@ -94,6 +112,11 @@ public class LocalDevPlugin extends Plugin
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
+		if (nyloGuide != null)
+		{
+			nyloGuide.reset();
+			if (event.getGameState() == GameState.LOGGED_IN) client.runScript(49, nyloGuide.command());
+		}
 		gearPresets.onGameStateChanged(event);
 		updateLoginState(event.getGameState());
 		if (event.getGameState() == GameState.LOGGED_IN)
@@ -105,6 +128,7 @@ public class LocalDevPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		if (nyloGuide != null) nyloGuide.tick();
 		gearPresets.onGameTick(event);
 		updateTheatreRaidState();
 		updateSpellbook();
@@ -116,6 +140,7 @@ public class LocalDevPlugin extends Plugin
 		gearPresets.onChatMessage(event);
 		if (event.getType() == ChatMessageType.CONSOLE)
 		{
+			if (nyloGuide != null) nyloGuide.receive(event.getMessage());
 			if ("localscape:zeal:1".equals(event.getMessage()) || "localscape:zeal:0".equals(event.getMessage()))
 			{
 				zealPrayer.setEnabled("localscape:zeal:1".equals(event.getMessage()));
@@ -124,6 +149,22 @@ public class LocalDevPlugin extends Plugin
 			}
 
 		}
+	}
+
+	@Subscribe
+	public void onNpcDespawned(NpcDespawned event)
+	{
+		if (nyloGuide != null) nyloGuide.despawn(event.getNpc());
+	}
+
+	@Subscribe
+	public void onScriptCallbackEvent(ScriptCallbackEvent event)
+	{
+		if (!"chatFilterCheck".equals(event.getEventName())) return;
+		int size = client.getIntStackSize();
+		if (size < 3 || client.getIntStack()[size - 2] != ChatMessageType.CONSOLE.getType()) return;
+		String message = (String) client.getObjectStack()[client.getObjectStackSize() - 1];
+		if (message.startsWith(NylocasGuideSnapshot.PREFIX)) client.getIntStack()[size - 3] = 0;
 	}
 
 	@Subscribe
@@ -219,6 +260,12 @@ public class LocalDevPlugin extends Plugin
 		{
 			if (panel != null && requestedSession == session && client.getGameState() == GameState.LOGGED_IN)
 			{
+				if (command.startsWith("nyloguide ") && nyloGuide != null)
+				{
+					String[] parts = command.split(" ");
+					nyloGuide.select("range".equals(parts[1]) ? 0 : "mage".equals(parts[1]) ? 1 : -1,
+						Integer.parseInt(parts[2]));
+				}
 				client.runScript(49, command);
 				updatePanel(current -> current.setStatus("Requested. See game chat for the result."));
 				updateTheatrePanel(current -> current.setStatus("Requested. See game chat for the result."));
