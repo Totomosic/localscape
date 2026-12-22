@@ -22,6 +22,8 @@ STATE = ".obligator-prepared.json"
 JOURNAL = ".obligator-transaction.json"
 BACKUPS = ".obligator-backups"
 MARKER = ".obligator-visuals-v1"
+ITEM_MARKER = ".item-assets-v1"
+ITEM_VERSION = "rev233/item-assets-v1\n"
 INIT = """gradle.projectsEvaluated {
     def main = rootProject
     if (main.tasks.findByName('prepareObligatorAssets') == null) return
@@ -62,8 +64,8 @@ def disk(h, label, path):
         add_file(h, label + "/" + p.name, p)
 
 
-def inputs(source, root, server):
-    h = hashlib.sha256(b"localscape-obligator-oneoff-v1\0")
+def inputs(source, root, server, full=False):
+    h = hashlib.sha256(b"localscape-item-assets-v1\0" if full else b"localscape-obligator-oneoff-v1\0")
     if (source / "main_file_cache.dat2").exists():
         disk(h, "donor", source)
     else:
@@ -84,10 +86,12 @@ def inputs(source, root, server):
     return h.hexdigest()
 
 
-def outputs(root):
+def outputs(root, full=False):
     h = hashlib.sha256()
     if (root / OUTPUT[0] / MARKER).read_text() != "rev233/obligator-v1\n":
         raise ValueError("Unverified overlay marker.")
+    if full and (root / OUTPUT[0] / ITEM_MARKER).read_text() != ITEM_VERSION:
+        raise ValueError("Unverified item asset marker.")
     for name in OUTPUT:
         disk(h, name, root / name)
     return h.hexdigest()
@@ -134,7 +138,7 @@ def exclusive(root, port):
         yield
 
 
-def build(server, work, source):
+def build(server, work, source, full=False):
     cache = work / ".data/cache"
     cache.mkdir(parents=True)
     live = server / ".data/cache"
@@ -142,7 +146,8 @@ def build(server, work, source):
     (cache / "xteas.json").symlink_to((live / "xteas.json").resolve())
     shutil.copytree(server / ".data/symbols", work / ".data/symbols")
     init = work / "prepare.gradle"
-    init.write_text(INIT)
+    task, prop = ("prepareItemAssets", "itemAssetSource") if full else ("prepareObligatorAssets", "obligatorSource")
+    init.write_text(INIT.replace("prepareObligatorAssets", task))
     env = dict(os.environ, OBLIGATOR_STAGE=str(work))
     if not env.get("JAVA_HOME") and env.get("JAVA21_HOME"):
         env["JAVA_HOME"] = env["JAVA21_HOME"]
@@ -160,7 +165,7 @@ def build(server, work, source):
             raise ValueError("LOCALSCAPE_GRADLE_HOME must match the project's pinned Gradle version.")
         command = [executable]
     subprocess.run([*command, "--no-daemon", "--console=plain", "--max-workers=1",
-                    "-I", str(init), "prepareObligatorAssets", "-PobligatorSource=" + str(source),
+                    "-I", str(init), task, "-P" + prop + "=" + str(source),
                     "packCache"], cwd=server, env=env, check=True)
 
 
@@ -211,7 +216,7 @@ def publish(root, ready, fingerprint, out_hash):
     (root / JOURNAL).unlink()
 
 
-def prepare(server, source, port, dry=False, force=False, rollback=False, builder=build):
+def prepare(server, source, port, dry=False, force=False, rollback=False, builder=None, full=False):
     root = (server / ".data/cache").resolve(strict=True)
     if not 1 <= port <= 65535:
         raise ValueError("Game port must be 1–65535.")
@@ -233,12 +238,14 @@ def prepare(server, source, port, dry=False, force=False, rollback=False, builde
         if not source or not source.is_dir():
             raise ValueError("Supply an existing local donor cache or visual pack directory.")
         source = source.resolve()
-        fingerprint = inputs(source, root, server)
+        if not full and (root / OUTPUT[0] / ITEM_MARKER).exists() and not force:
+            raise ValueError("Combined item assets already installed. Use prepare-item-cache, --rollback, or --force for a deliberate downgrade.")
+        fingerprint = inputs(source, root, server, full=full)
         if not force and (root / STATE).is_file():
             previous = load(root / STATE)
             if previous.get("input") == fingerprint:
                 try:
-                    valid = outputs(root) == previous.get("output")
+                    valid = outputs(root, full=full) == previous.get("output")
                 except (OSError, ValueError):
                     valid = False
                 if valid:
@@ -247,16 +254,19 @@ def prepare(server, source, port, dry=False, force=False, rollback=False, builde
             return "Would import, run packCache in staging, and install four verified caches. No changes made."
         with tempfile.TemporaryDirectory(prefix=".obligator-work-", dir=root) as temp:
             work = Path(temp)
-            builder(server, work, source)
+            if builder is None:
+                build(server, work, source, full=full)
+            else:
+                builder(server, work, source)
             ready = work / ".data/cache"
-            verified = outputs(ready)
+            verified = outputs(ready, full=full)
             running(server)
             publish(root, ready, fingerprint, verified)
-        return "Prepared Obligator caches. Previous caches backed up; start the server normally."
+        return ("Prepared item caches." if full else "Prepared Obligator caches.") + " Previous caches backed up; start the server normally."
 
 
-def main(argv=None):
-    p = argparse.ArgumentParser(description="One-off Obligator cache preparation; never starts or deploys a server.")
+def main(argv=None, *, full=False):
+    p = argparse.ArgumentParser(description="One-off item cache preparation; never starts or deploys a server.")
     p.add_argument("source", nargs="?", type=Path, help="extracted compatible donor cache or loose art pack")
     p.add_argument("--dry-run", action="store_true", help="check inputs and report the plan without writing")
     group = p.add_mutually_exclusive_group()
@@ -272,7 +282,7 @@ def main(argv=None):
             raise ValueError("Only revision 233 is supported.")
         server = (ROOT / "upstream/rsmod").resolve(strict=True)
         port = args.port if args.port is not None else cfg["game_port"]
-        print(prepare(server, args.source, port, args.dry_run, args.force, args.rollback))
+        print(prepare(server, args.source, port, args.dry_run, args.force, args.rollback, full=full))
         return 0
     except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as e:
         print(f"Cannot prepare cache: {e}", file=sys.stderr)

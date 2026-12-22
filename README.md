@@ -304,10 +304,10 @@ checks and a live GUI session have not been verified here.
 Upstream checkouts retain their own licenses. No game assets are bundled;
 RSMod's installer downloads the cache specified by its source.
 
-To enable Obligator visuals, stop LocalScape and run this **once** from the workspace root:
+To enable the combined item pack (Obligator, Zorya’s tome, Ascension crossbows and shards), stop LocalScape **and its restart loop** and run this once from the workspace root:
 
 ```bash
-./tools/prepare-obligator-cache /path/to/extracted-donor-cache
+./tools/prepare-item-cache /path/to/extracted-donor-cache
 ```
 
-This imports the local art and packs the item into the client and server caches. Start the server normally afterward. The command is **not** run by setup, startup or deploy. See [inputs, dry run and rollback](docs/obligator-visuals.md).
+This uses a compatible local donor you have permission to use, then packs client and server caches. Nothing is downloaded or installed by ordinary startup or deploy. [Upgrade, verify or roll back](docs/item-assets.md). The [Obligator-only command](docs/obligator-visuals.md) still supports the older visual pack.

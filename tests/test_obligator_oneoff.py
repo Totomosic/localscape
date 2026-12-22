@@ -68,6 +68,40 @@ class OneOffTest(unittest.TestCase):
         self.assertEqual(self.count, 4)
         self.assertEqual((self.root / "vanilla/main_file_cache.dat2").read_bytes(), b"base")
 
+    def test_combined_upgrade_is_distinct_rolls_back_and_preserves_legacy_opt_in(self):
+        self.runit()
+        old_hash = oc.outputs(self.root)
+        old_state = (self.root / oc.STATE).read_bytes()
+
+        def full_build(*args):
+            self.build(*args)
+            cache = args[1] / ".data/cache"
+            (cache / oc.OUTPUT[0] / oc.ITEM_MARKER).write_text(oc.ITEM_VERSION)
+
+        def upgrade(**kw):
+            return oc.prepare(self.server, self.source, self.port, full=True, builder=full_build, **kw)
+
+        self.assertIn("Would import", upgrade(dry=True))
+        self.assertEqual((self.root / oc.STATE).read_bytes(), old_state)
+        self.assertIn("Prepared item caches", upgrade())
+        self.assertEqual(self.count, 2)
+        self.assertIn("Already prepared", upgrade())
+        with self.assertRaisesRegex(ValueError, "deliberate downgrade"):
+            self.runit()
+        self.assertEqual(self.count, 2)
+        self.assertIn("Restored prior", upgrade(rollback=True))
+        self.assertEqual((self.root / oc.STATE).read_bytes(), old_state)
+        self.assertEqual(oc.outputs(self.root), old_hash)
+        self.assertFalse((self.root / oc.OUTPUT[0] / oc.ITEM_MARKER).exists())
+        self.assertIn("Already prepared", self.runit())
+
+    def test_combined_mode_does_not_promote_old_marker_only(self):
+        self.runit()
+        old = (self.root / oc.STATE).read_bytes()
+        with self.assertRaises(FileNotFoundError):
+            self.runit(full=True)
+        self.assertEqual((self.root / oc.STATE).read_bytes(), old)
+
     def test_stop_guard_and_lock(self):
         with socket.socket() as s:
             s.bind(("127.0.0.1", self.port))
