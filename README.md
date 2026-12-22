@@ -303,3 +303,5 @@ checks and a live GUI session have not been verified here.
 
 Upstream checkouts retain their own licenses. No game assets are bundled;
 RSMod's installer downloads the cache specified by its source.
+
+See [optional Obligator visuals](docs/obligator-visuals.md) for the offline, local-only asset workflow.

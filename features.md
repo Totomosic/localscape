@@ -383,10 +383,14 @@ three more, up to five stored. Buffs survive weapon switches, expire after 50
 idle ticks, refresh when consumed, and clear on teleport. The local combat dummy
 grants all three empowered casts for practice. The tome currently rejects player targets.
 
+An optional [local visual pack](docs/obligator-visuals.md) provides distinct charged/uncharged
+Obligator meshes and body-specific animations on revision 233. Without one the existing
+placeholder art remains active.
+
 [Obligator](https://oldschool.runescape.wiki/w/Obligator#Charged) requires 85 Attack
-and uses the swift blade's model. The combat tab offers accurate/aggressive
-**Thrust** (five ticks, swift blade stab animation) and aggressive **Smash**
-(three ticks, swift blade slash animation), all using crush accuracy. Thrust can
+and, without the optional pack, uses the Swift blade model and placeholder animations.
+The combat tab offers accurate/aggressive **Thrust** (five ticks) and aggressive
+**Smash** (three ticks), all using crush accuracy. Thrust can
 hit up to three enemies on a three-tile line, including stacked targets, in
 multi-combat; Protect from Melee on the primary target prevents piercing.
 Thrust rolls damage twice, plus once for each stab/slash defence higher

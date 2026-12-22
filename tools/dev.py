@@ -300,6 +300,14 @@ def gradle(name, *tasks):
     ], path, env)
 
 
+def prepare_obligator_assets(source):
+    """Offline builder only; never install or restart a server implicitly."""
+    check_revision()
+    if not source or not Path(source).is_dir():
+        raise ValueError("Supply a local licensed cache or art-pack directory (see docs/obligator-visuals.md).")
+    gradle("rsmod", "prepareObligatorAssets", f"-PobligatorSource={Path(source).resolve()}")
+
+
 def install_server():
     check_revision()
     data = UPSTREAM / "rsmod/.data"
@@ -578,18 +586,19 @@ def main():
     parser = argparse.ArgumentParser(description="Custom RuneLite + RSMod + RSProx development")
     parser.add_argument("command", choices=[
         "doctor", "tools", "setup", "install-server", "build-client", "configure",
-        "serve", "server", "proxy", "join", "build-launcher", "test",
+        "serve", "server", "proxy", "join", "build-launcher", "test", "prepare-obligator-assets",
     ])
-    parser.add_argument("url", nargs="?", help="Public HTTP(S) base URL for join or build-launcher")
+    parser.add_argument("url", nargs="?", help="Join/build URL or local art-pack path for prepare-obligator-assets")
     args = parser.parse_args()
     if args.command == "join" and args.url is None:
         parser.error("Use ./dev join <server-url>.")
-    if args.url is not None and args.command not in ("join", "build-launcher"):
-        parser.error("Only join and build-launcher take a server URL.")
+    if args.url is not None and args.command not in ("join", "build-launcher", "prepare-obligator-assets"):
+        parser.error("This command does not accept an argument.")
     commands = {
         "doctor": doctor, "tools": install_tools, "setup": setup,
         "install-server": install_server, "build-client": build_client,
         "configure": configure,
+        "prepare-obligator-assets": lambda: prepare_obligator_assets(args.url),
         "serve": serve, "server": lambda: (check_revision(), gradle("rsmod", "run")),
         "proxy": proxy,
         "join": lambda: join(args.url),
