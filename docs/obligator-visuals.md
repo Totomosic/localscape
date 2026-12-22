@@ -6,10 +6,21 @@ Without a local visual pack the existing Swift blade placeholder continues to wo
 
 Use art you own or have explicit permission to use in this server. No art is bundled, fetched or licensed by this repository. Having a game cache on disk is not a grant of permission to use or redistribute its contents. Never commit the pack or any generated cache.
 
-1. From an existing, installed revision-233 LocalScape checkout, update the pinned RSMod submodule. Stop the server **before repacking or toggling the overlay**. Keep normal backups.
-2. Run `./dev prepare-obligator-assets "/absolute/path/to/licensed/cache-or-pack"` from the workspace root. This reads a local directory, copies the vanilla disk cache into a private staging directory, builds an overlay and reads each new file back before promoting it. It refuses a pre-existing overlay, occupied IDs, incompatible inputs and incomplete frame dependencies. It does not edit vanilla, download files, start the server or repack production.
-3. From `upstream/rsmod`, run `./gradlew packCache`, then start the server normally. Repacking replaces the normal game/js5/enriched **derived** caches. Do not use a previous derived cache with a different overlay.
-4. To return to placeholders, stop the server, move `.data/cache/obligator-233` (under RSMod) outside the cache directory, run `./gradlew packCache` and restart.
+From the workspace root of an installed revision-233 checkout, update the pinned RSMod submodule, then **stop the server and its restart loop**. Run this as the same OS account you use to run the server (Linux/POSIX):
+
+```bash
+./tools/prepare-obligator-cache /path/to/extracted-donor-cache
+```
+
+That is the entire one-off preparation: the script runs `prepareObligatorAssets` and `packCache` in a temporary workspace, checks the overlay marker and all four output cache indexes/data, then installs the prepared caches. It does not download game art, change vanilla, start a server, or touch deploy/setup hooks. Start LocalScape normally afterward. Ordinary deploys should retain `upstream/rsmod/.data/cache`; do not rebuild from a fresh empty data directory on every deploy.
+
+- **Preview:** add `--dry-run` before the donor path. This validates the local input layout and computes the fingerprints; it runs no Gradle tasks and writes no cache.
+- **Run it again:** matching source, vanilla, tracked server revision, symbol data and intact output contents skip Gradle. Changed input, damaged output, or `--force` triggers a staged rebuild. Use `--force` after uncommitted server-code changes that affect packing.
+- **Roll back:** with the server stopped, run `./tools/prepare-obligator-cache --rollback`. It restores the previous local set, even if it was nonstandard. If interrupted during the brief multi-directory switch, use the same command **before starting the server**. Build/validation failures leave the previous caches untouched.
+- **Storage:** allow room for a staged donor copy, overlay and three derived caches. The prior cache directories remain in the local cache's `.obligator-backups/` for rollback; remove unneeded historical backups manually only after verification. Keep normal backups as usual.
+- **Server safety:** the script checks for the same-checkout server/watchdog and reserves the configured game port without accepting connections. If the real server binds a different port, supply `--port PORT`. Do not launch or deploy concurrently.
+- **Build tools:** use the installed checkout's Java 21 and Gradle wrapper; a first Gradle/dependency download may be needed. If a matching preinstalled Gradle distribution is required on an offline host, set `LOCALSCAPE_GRADLE_HOME` to its installation directory (the script checks its version against the wrapper).
+- **Advanced:** `./dev prepare-obligator-assets /path/to/source` remains the import-only low-level command. Unlike the one-off script, it neither repacks nor manages rollback; do not run it in addition to the one-off command.
 
 ## Local pack contract
 

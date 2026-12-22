@@ -304,4 +304,10 @@ checks and a live GUI session have not been verified here.
 Upstream checkouts retain their own licenses. No game assets are bundled;
 RSMod's installer downloads the cache specified by its source.
 
-See [optional Obligator visuals](docs/obligator-visuals.md) for the offline, local-only asset workflow.
+To enable Obligator visuals, stop LocalScape and run this **once** from the workspace root:
+
+```bash
+./tools/prepare-obligator-cache /path/to/extracted-donor-cache
+```
+
+This imports the local art and packs the item into the client and server caches. Start the server normally afterward. The command is **not** run by setup, startup or deploy. See [inputs, dry run and rollback](docs/obligator-visuals.md).
