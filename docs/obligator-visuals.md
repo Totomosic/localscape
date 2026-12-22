@@ -1,5 +1,7 @@
 # Optional Obligator visuals (revision 233)
 
+This page covers the legacy, visuals-only installer. For the combined upgrade with attack sounds, tome and crossbow projectiles, and shards, use [the item pack](item-assets.md).
+
 Without a local visual pack the existing Swift blade placeholder continues to work. A supplied pack switches it on for **both** 34715 and 34717, including ground/inventory mesh, both equipped body models, ready/walk/run, block, Thrust and Smash, and the charge/body-specific Thrust effect. No changes to damage, reach, charge state or tick costs. All players on a server use the same packed cache.
 
 ## Prepare locally
